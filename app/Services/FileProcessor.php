@@ -16,6 +16,8 @@ use App\Models\EtatStockWinparf;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use App\Jobs\RegulariserStocksJob;
+use Illuminate\Support\Facades\Bus;
 use Exception;
 
 class FileProcessor
@@ -51,11 +53,30 @@ class FileProcessor
             $this->ouvrirPeriode($annee_mois, $periode->periode);
 
             // regularisation auto du stock et generation des la facture
-            Log::channel('stderr')->info("Appel régularisation pour {$annee_mois}");
-            $bilan_adv = $this->regularisateur()->regulariserLeStocks($annee_mois, $this->regularisateur::FACTURER_A_ADV);
-            Log::channel('stderr')->info('Bilan ADV', $bilan_adv);
-            $bilan_cosma = $this->regularisateur()->regulariserLeStocks($annee_mois, $this->regularisateur::FACTURER_A_COSMA);
-            Log::channel('stderr')->info('Bilan ADV', $bilan_cosma);   
+            // Log::channel('stderr')->info("Appel régularisation pour {$annee_mois}");
+            // $bilan_adv = $this->regularisateur()->regulariserLeStocks($annee_mois, $this->regularisateur::FACTURER_A_ADV);
+            // Log::channel('stderr')->info('Bilan ADV', $bilan_adv);
+            // $bilan_cosma = $this->regularisateur()->regulariserLeStocks($annee_mois, $this->regularisateur::FACTURER_A_COSMA);
+            // Log::channel('stderr')->info('Bilan ADV', $bilan_cosma);   
+
+            DB::afterCommit(function () use ($annee_mois) {
+                Log::channel('stderr')->info("Dispatch régularisation pour {$annee_mois}");
+
+                Bus::chain([
+                    new RegulariserStocksJob(
+                        periode: $annee_mois,
+                        facturerA: Regularisation::FACTURER_A_ADV,
+                        marqueIds: [],
+                        userId: null,
+                    ),
+                    new RegulariserStocksJob(
+                        periode: $annee_mois,
+                        facturerA: Regularisation::FACTURER_A_COSMA,
+                        marqueIds: [],
+                        userId: null,
+                    ),
+                ])->dispatch();
+            });
         }
 
         // code societe pour les ligne STK
