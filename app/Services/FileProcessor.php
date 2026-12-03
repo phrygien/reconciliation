@@ -58,65 +58,129 @@ class FileProcessor
             Log::channel('stderr')->info('Bilan ADV', $bilan_cosma);   
         }
 
-        //---------------------------//
-        //          SIBLINGS         //
-        //---------------------------// 
+        // code societe pour les ligne STK
+        if($code_stock != "...") {
 
-        //preparation stock ouverture sibblings
-        $code_stock_siblings =  ($code_stock == "ADV") ? "COSMA" : "ADV";
+            //---------------------------//
+            //          SIBLINGS         //
+            //---------------------------// 
 
-        // dernier stock connu avant cette période (même parkod + même société)
-        $prev_siblings = StockMensuel::where('parkod', $parkod)
-            ->where('code_stock', $code_stock_siblings)
-            ->where('periode', '<', $annee_mois)
-            ->orderByDesc('periode')
-            ->first();
+            //preparation stock ouverture sibblings
+            $code_stock_siblings =  ($code_stock == "ADV") ? "COSMA" : "ADV";
 
-        $qteOuv_siblings = $prev_siblings->qte_cloture ?? 0;
-        $valOuv_siblings = $prev_siblings->val_cloture ?? 0;
+            // dernier stock connu avant cette période (même parkod + même société)
+            $prev_siblings = StockMensuel::where('parkod', $parkod)
+                ->where('code_stock', $code_stock_siblings)
+                ->where('periode', '<', $annee_mois)
+                ->orderByDesc('periode')
+                ->first();
 
-        // creation du stock virtuel soeur du code stock (ADV / COSMA)  
-        StockMensuel::firstOrCreate(
-            ['parkod' => $parkod, 'periode' => $annee_mois, 'code_stock' => $code_stock_siblings],
-            [
-                'qte_ouverture' => $qteOuv_siblings,
-                'val_ouverture' => $valOuv_siblings,
-                'qte_in' => 0, 'val_in' => 0,
-                'qte_out' => 0, 'val_out' => 0,
-                'qte_stk' => 0, 'val_stk' => 0,
-                'qte_cloture' => $qteOuv_siblings,
-                'val_cloture' => $valOuv_siblings,
-                'pamp_cloture' => $qteOuv_siblings > 0 ? round($valOuv_siblings / $qteOuv_siblings, 4) : 0,
-            ]
-        );
+            $qteOuv_siblings = $prev_siblings->qte_cloture ?? 0;
+            $valOuv_siblings = $prev_siblings->val_cloture ?? 0;
 
-        //---------------------------//
-        //          ME               //
-        //---------------------------// 
+            // creation du stock virtuel soeur du code stock (ADV / COSMA)  
+            StockMensuel::firstOrCreate(
+                ['parkod' => $parkod, 'periode' => $annee_mois, 'code_stock' => $code_stock_siblings],
+                [
+                    'qte_ouverture' => $qteOuv_siblings,
+                    'val_ouverture' => $valOuv_siblings,
+                    'qte_in' => 0, 'val_in' => 0,
+                    'qte_out' => 0, 'val_out' => 0,
+                    'qte_stk' => 0, 'val_stk' => 0,
+                    'qte_cloture' => $qteOuv_siblings,
+                    'val_cloture' => $valOuv_siblings,
+                    'pamp_cloture' => $qteOuv_siblings > 0 ? round($valOuv_siblings / $qteOuv_siblings, 4) : 0,
+                ]
+            );
 
-        // dernier stock connu avant cette période (même parkod + même société)
-        $prev = StockMensuel::where('parkod', $parkod)
-            ->where('code_stock', $code_stock)
-            ->where('periode', '<', $annee_mois)
-            ->orderByDesc('periode')
-            ->first();
+            //---------------------------//
+            //          ME               //
+            //---------------------------// 
 
-        $qteOuv = $prev->qte_cloture ?? 0;
-        $valOuv = $prev->val_cloture ?? 0;
+            // dernier stock connu avant cette période (même parkod + même société)
+            $prev = StockMensuel::where('parkod', $parkod)
+                ->where('code_stock', $code_stock)
+                ->where('periode', '<', $annee_mois)
+                ->orderByDesc('periode')
+                ->first();
 
-        return StockMensuel::firstOrCreate(
-            ['parkod' => $parkod, 'periode' => $annee_mois, 'code_stock' => $code_stock],
-            [
-                'qte_ouverture' => $qteOuv,
-                'val_ouverture' => $valOuv,
-                'qte_in' => 0, 'val_in' => 0,
-                'qte_out' => 0, 'val_out' => 0,
-                'qte_stk' => 0, 'val_stk' => 0,
-                'qte_cloture' => $qteOuv,
-                'val_cloture' => $valOuv,
-                'pamp_cloture' => $qteOuv > 0 ? round($valOuv / $qteOuv, 4) : 0,
-            ]
-        );
+            $qteOuv = $prev->qte_cloture ?? 0;
+            $valOuv = $prev->val_cloture ?? 0;
+
+            return StockMensuel::firstOrCreate(
+                ['parkod' => $parkod, 'periode' => $annee_mois, 'code_stock' => $code_stock],
+                [
+                    'qte_ouverture' => $qteOuv,
+                    'val_ouverture' => $valOuv,
+                    'qte_in' => 0, 'val_in' => 0,
+                    'qte_out' => 0, 'val_out' => 0,
+                    'qte_stk' => 0, 'val_stk' => 0,
+                    'qte_cloture' => $qteOuv,
+                    'val_cloture' => $valOuv,
+                    'pamp_cloture' => $qteOuv > 0 ? round($valOuv / $qteOuv, 4) : 0,
+                ]
+            );
+
+        } else {
+
+            // init stock initial pour les deux societe
+
+            //------------------------//
+            //         ADV            //
+            //------------------------//
+            // dernier stock connu avant cette période (même parkod + même société)
+            $prev_siblings = StockMensuel::where('parkod', $parkod)
+                ->where('code_stock', 'ADV')
+                ->where('periode', '<', $annee_mois)
+                ->orderByDesc('periode')
+                ->first();
+
+            $qteOuv_siblings = $prev_siblings->qte_cloture ?? 0;
+            $valOuv_siblings = $prev_siblings->val_cloture ?? 0;
+
+            // creation du stock virtuel soeur du code stock ADV  
+            StockMensuel::firstOrCreate(
+                ['parkod' => $parkod, 'periode' => $annee_mois, 'code_stock' => "ADV"],
+                [
+                    'qte_ouverture' => $qteOuv_siblings,
+                    'val_ouverture' => $valOuv_siblings,
+                    'qte_in' => 0, 'val_in' => 0,
+                    'qte_out' => 0, 'val_out' => 0,
+                    'qte_stk' => 0, 'val_stk' => 0,
+                    'qte_cloture' => $qteOuv_siblings,
+                    'val_cloture' => $valOuv_siblings,
+                    'pamp_cloture' => $qteOuv_siblings > 0 ? round($valOuv_siblings / $qteOuv_siblings, 4) : 0,
+                ]
+            );
+
+            //------------------------//
+            //         COSMA          //
+            //------------------------//
+            $prev = StockMensuel::where('parkod', $parkod)
+                ->where('code_stock', 'COSMA')
+                ->where('periode', '<', $annee_mois)
+                ->orderByDesc('periode')
+                ->first();
+
+            $qteOuv = $prev->qte_cloture ?? 0;
+            $valOuv = $prev->val_cloture ?? 0;
+
+            StockMensuel::firstOrCreate(
+                ['parkod' => $parkod, 'periode' => $annee_mois, 'code_stock' => 'COSMA'],
+                [
+                    'qte_ouverture' => $qteOuv,
+                    'val_ouverture' => $valOuv,
+                    'qte_in' => 0, 'val_in' => 0,
+                    'qte_out' => 0, 'val_out' => 0,
+                    'qte_stk' => 0, 'val_stk' => 0,
+                    'qte_cloture' => $qteOuv,
+                    'val_cloture' => $valOuv,
+                    'pamp_cloture' => $qteOuv > 0 ? round($valOuv / $qteOuv, 4) : 0,
+                ]
+            );
+
+            return new StockMensuel();
+        }
     }
 
     private function cloturerPeriode(Periode $periode): void
@@ -414,6 +478,17 @@ class FileProcessor
                         $STOCK->qte_out += $row['QTE'];
                         $STOCK->val_out += $row['MONTANT_IN_OUT'];
                     }
+
+                    // sauvegarde des mouvement in et out
+                    $STOCK->save();
+
+                    // mettre en touche pour recalculer le stock mensuel (dual verification/calculation)
+                    $touches[$row['PARKOD'] . '|' . $PERIODE_MVT . '|' . $row['SOCIETE']] = [
+                        'parkod'  => $row['PARKOD'],
+                        'periode' => $PERIODE_MVT,
+                        'societe' => $row['SOCIETE'],
+                    ];
+
                 }
                 if($row['IN_OUT'] == "STK"){
 
@@ -444,35 +519,19 @@ class FileProcessor
                         ]
                     );
 
-                    // mettre en touche le siblings pour recalculer le stock mensuel (dual verification/calculation)
-                    $siblings = ($row['SOCIETE'] == "ADV") ? "COSMA" : "ADV";
-                    $touches[$row['PARKOD'] . '|' . $PERIODE_MVT . '|' . $siblings] = [
+                    // mettre en touche les deux societe pour recalculer le stock mensuel (dual verification/calculation)
+                    $touches[$row['PARKOD'] . '|' . $PERIODE_MVT . '|' . "ADV"] = [
                         'parkod'  => $row['PARKOD'],
                         'periode' => $PERIODE_MVT,
-                        'societe' => $siblings,
+                        'societe' => "ADV",
                     ];
 
-                    // $INV_WP = EtatStockWinparf::updateOrCreate(
-                    //     ['mouvement_brut_id' =>  $MVT_BRUT->id],
-                    //     [
-                    //         'mouvement_brut_id' => $MVT_BRUT->id,
-                    //         'code_stock' => $row['SOCIETE'],
-                    //         'qte' => $row['QTE'],
-                    //         'valeur' => $row['MONTANT_IN_OUT'],
-                    //         'date_comptable' => substr($row['DATE_MVT'], 0, 4) . "-" . substr($row['DATE_MVT'], 4, 2) . "-" . substr($row['DATE_MVT'], 6, 2)
-                    //     ]
-                    // );
+                    $touches[$row['PARKOD'] . '|' . $PERIODE_MVT . '|' . "COSMA"] = [
+                        'parkod'  => $row['PARKOD'],
+                        'periode' => $PERIODE_MVT,
+                        'societe' => "COSMA",
+                    ];
                 }
-
-                //sauvegarde des mouvement in et out
-                $STOCK->save();
-
-                // mettre en touche pour recalculer le stock mensuel (dual verification/calculation)
-                $touches[$row['PARKOD'] . '|' . $PERIODE_MVT . '|' . $row['SOCIETE']] = [
-                    'parkod'  => $row['PARKOD'],
-                    'periode' => $PERIODE_MVT,
-                    'societe' => $row['SOCIETE'],
-                ];
             }
 
             // recalculation du stock mensuel
